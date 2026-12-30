@@ -23,7 +23,7 @@ button,input{font:inherit;color:inherit}
 <form id="nameform" hidden><input id="name" placeholder="Jouw voornaam" aria-label="Jouw voornaam" maxlength="30" style="flex:1;min-width:0;padding:10px;border-radius:12px;border:1px solid var(--ln);background:var(--card)"><button>OK</button></form>
 <style>nav{display:flex;gap:6px;flex-wrap:wrap;padding:12px 0}nav button{flex:none;border:1px solid var(--ln);background:var(--card);border-radius:20px;padding:7px 13px}nav button{border-width:2px}nav button[aria-pressed=true]{border-color:var(--tx);font-weight:700}nav button.full{background:var(--ac);color:var(--bg)}</style>
 <nav id="tabs"></nav>
-<style>progress{width:100%;height:8px;accent-color:var(--ac)}ul{list-style:none;padding:0;background:var(--card);border-radius:14px;margin:10px 0}li{display:flex;align-items:center;border-bottom:1px solid var(--ln)}li:last-child{border:0}label{flex:1;display:flex;gap:12px;padding:13px;align-items:center}input[type=checkbox]{width:24px;height:24px;flex:none;accent-color:var(--ac)}.done span{text-decoration:line-through;color:var(--mu)}small{display:block;color:var(--mu)}.busy{margin-right:6px;flex:none;border:1px solid var(--ln);background:none;border-radius:10px;padding:5px 9px;font-size:14px}li.open{background:rgba(214,48,49,.12);border-left:5px solid #d63031}li.open small{color:#d63031;font-weight:600}li.wip{border-left:5px solid #e08a00;background:rgba(224,138,0,.12)}li.wip small{color:inherit}li.head{padding:12px 13px 6px;font-weight:700}li.mini{font-size:13px}li.mini label{padding:4px 13px}li.mini input[type=checkbox]{width:18px;height:18px}li.mini small{display:inline-block;margin-left:8px;text-decoration:none}.del{border:0;background:none;color:var(--mu);padding:12px}</style>
+<style>progress{width:100%;height:8px;accent-color:var(--ac)}ul{list-style:none;padding:0;background:var(--card);border-radius:14px;margin:10px 0}li{display:flex;align-items:center;border-bottom:1px solid var(--ln)}li:last-child{border:0}label{flex:1;display:flex;gap:12px;padding:13px;align-items:center}input[type=checkbox]{width:24px;height:24px;flex:none;accent-color:var(--ac)}.done span{text-decoration:line-through;color:var(--mu)}small{display:block;color:var(--mu)}.busy{margin-right:6px;flex:none;border:1px solid var(--ln);background:none;border-radius:10px;padding:5px 9px;font-size:14px}li.open{background:rgba(214,48,49,.12);border-left:5px solid #d63031}li.open small{color:#d63031;font-weight:600}li.wip{border-left:5px solid #e08a00;background:rgba(224,138,0,.12)}li.wip small{color:inherit}li.head{padding:12px 13px 6px;font-weight:700}li.mini{font-size:13px}li.mini label{padding:4px 13px}li.mini input[type=checkbox]{width:18px;height:18px}li.mini small{display:inline-block;margin-left:8px;text-decoration:none}li.edit{gap:6px;padding:6px 6px 6px 10px;flex-wrap:wrap}li.edit input{flex:1 1 100%;min-width:0;padding:9px;border-radius:10px;border:1px solid var(--ln);background:var(--bg)}li.edit select{flex:1;font-size:15px;padding:6px;border-radius:10px;border:1px solid var(--ln);background:var(--card);color:var(--tx)}.del{border:0;background:none;color:var(--mu);padding:12px}</style>
 <progress id="bar" value="0" max="1"></progress>
 <ul id="list"></ul>
 <style>form{display:flex;gap:8px}[hidden]{display:none!important}#new{flex:1;min-width:0;padding:11px;border-radius:12px;border:1px solid var(--ln);background:var(--card)}form button{border:0;border-radius:12px;background:var(--ac);color:var(--bg);padding:0 16px}</style>
@@ -53,27 +53,38 @@ const el=(t,x)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;re
 function render(){
 $("sub").textContent=new Date().toLocaleDateString("nl-BE",{weekday:"long",day:"numeric",month:"long"});
 $("who").textContent=me?"👤 "+me+" (wijzig)":"👤 Wie ben jij? Tik hier";
-$("tabs").replaceChildren(...[["o","Te doen"]].concat(TABS,[["chat","Berichten"],["log","Logboek"]]).map(([g,n])=>{const open=S.items.filter(i=>(g=="o"||i.g==g)&&!done(i)).length,b=el("button",g=="log"||g=="chat"?n:n+(open?" "+open:" ✓"));b.type="button";b.setAttribute("aria-pressed",g==tab);
-if(g!="chat"&&g!="log"){const all=S.items.filter(i=>g=="o"||i.g==g),p=all.length?Math.round(100*(all.length-open)/all.length):100;if(p==100)b.className="full";else b.style.background="linear-gradient(90deg,rgba(47,160,100,.45) "+p+"%,var(--card) "+p+"%)"}b.onclick=()=>{tab=g;try{localStorage.setItem("tab2",g)}catch(e){}render()};return b}));
-const isLog=tab=="log",isChat=tab=="chat";$("add").hidden=isLog||tab=="o";$("bar").hidden=isLog||isChat||tab=="o";$("new").placeholder=isChat?"Schrijf een bericht":"Nieuwe taak";$("new").setAttribute("aria-label",$("new").placeholder);$("add").querySelector("button").textContent=isChat?"Verstuur":"Voeg toe";
+$("tabs").replaceChildren(...[["o","Te doen"]].concat(TABS,[["chat","Berichten"],["log","Logboek"],["edit","✏️ Bewerken"]]).map(([g,n])=>{const open=S.items.filter(i=>(g=="o"||i.g==g)&&!done(i)).length,b=el("button",g=="log"||g=="chat"||g=="edit"?n:n+(open?" "+open:" ✓"));b.type="button";b.setAttribute("aria-pressed",g==tab);
+if(g!="chat"&&g!="log"&&g!="edit"){const all=S.items.filter(i=>g=="o"||i.g==g),p=all.length?Math.round(100*(all.length-open)/all.length):100;if(p==100)b.className="full";else b.style.background="linear-gradient(90deg,rgba(47,160,100,.45) "+p+"%,var(--card) "+p+"%)"}b.onclick=()=>{tab=g;try{localStorage.setItem("tab2",g)}catch(e){}render()};return b}));
+const isLog=tab=="log",isChat=tab=="chat";$("add").hidden=isLog||tab=="o"||tab=="edit";$("bar").hidden=isLog||isChat||tab=="o"||tab=="edit";$("new").placeholder=isChat?"Schrijf een bericht":"Nieuwe taak";$("new").setAttribute("aria-label",$("new").placeholder);$("add").querySelector("button").textContent=isChat?"Verstuur":"Voeg toe";
 if(isChat){$("list").replaceChildren(...(CHAT.length?CHAT:[null]).map(m=>{const li=el("li"),l=el("label"),s=el("span",m?m.t:"Nog geen berichten.");l.append(s);li.append(l);if(m){s.append(el("small",m.by+" · "+when(m.at)));const x=el("button","✕");x.type="button";x.className="del";x.setAttribute("aria-label","Verwijder bericht");x.onclick=()=>{if(x.textContent=="✕"){x.textContent="Wissen?";return}send("hh_chat_del",{p_id:m.id})};li.append(x)}return li}));return}
 if(isLog){$("list").replaceChildren(...(LOG.length?LOG:[null]).map(r=>{const li=el("li"),l=el("label"),s=el("span",r?(r.un?"↩︎ ":"✅ ")+r.n:"Nog niets afgevinkt.");if(r)s.append(el("small",r.by+(r.un?" maakte het vinkje ongedaan":"")+" · "+when(r.at)));l.append(s);li.append(l);return li}));return}
+if(tab=="edit"){editPage();return}
 const its=S.items.filter(i=>i.g==tab);
 $("bar").max=its.length||1;$("bar").value=its.filter(done).length;
-const row=i=>{const li=el("li"),l=el("label"),c=el("input"),s=el("span",i.n),x=el("button","✕");
+const row=i=>{const li=el("li"),l=el("label"),c=el("input"),s=el("span",i.n);
 c.type="checkbox";c.checked=done(i);c.disabled=!ready;li.className=c.checked?"done":busy(i)?"wip":"open";
 if(!c.checked&&!busy(i))s.append(el("small",left(i.g)));
 if(c.checked)s.append(el("small",(i.by?i.by+" · ":"")+when(i.at)));
 c.onchange=()=>{if(!me){c.checked=!c.checked;askName();return}i.at=c.checked?Date.now():0;i.by=c.checked?me:"";put(i,false,me);render()};
-x.type="button";x.className="del";x.disabled=!ready;x.setAttribute("aria-label","Verwijder "+i.n);
-x.onclick=()=>{if(x.textContent=="✕"){x.textContent="Wissen?";return}S.items=S.items.filter(k=>k!==i);put(i,true);render()};
 const w=el("button",busy(i)?"Stop":"Bezig");w.type="button";w.className="busy";w.disabled=!ready;w.hidden=c.checked;
 if(busy(i))s.append(el("small","⏳ "+i.by+" is bezig"));
 w.onclick=()=>{if(!me){askName();return}const on=!busy(i);i.at=on?-Date.now():0;i.by=on?me:"";put(i);render()};
 if(c.checked&&tab=="o")li.className="done mini";
-l.append(c,s);li.append(l,w);if(tab!="o")li.append(x);return li};
+l.append(c,s);li.append(l,w);return li};
 if(tab!="o"){$("list").replaceChildren(...its.map(row));return}
 const out=[];TABS.forEach(([g,n])=>{const all=S.items.filter(i=>i.g==g);if(all.length)out.push(Object.assign(el("li",n),{className:"head"}),...all.filter(i=>!done(i)).map(row),...all.filter(done).map(row))});
+$("list").replaceChildren(...out)}
+function editPage(){const out=[];TABS.forEach(([g,n])=>{out.push(Object.assign(el("li",n),{className:"head"}));
+S.items.filter(i=>i.g==g).forEach(i=>{const li=el("li"),t=el("input"),m=el("select"),x=el("button","✕ Wis");li.className="edit";
+t.value=i.n;t.maxLength=200;t.setAttribute("aria-label","Naam van de taak");t.disabled=m.disabled=x.disabled=!ready;
+t.onchange=()=>{const v=t.value.trim();if(!v){t.value=i.n;return}i.n=v;put(i)};
+TABS.forEach(([k,label])=>m.add(new Option(label,k,false,k==i.g)));m.setAttribute("aria-label","Lijst");
+m.onchange=()=>{i.g=m.value;put(i);render()};
+x.type="button";x.className="del";x.onclick=()=>{if(x.textContent=="✕ Wis"){x.textContent="Zeker wissen?";return}S.items=S.items.filter(k=>k!==i);put(i,true);render()};
+li.append(t,m,x);out.push(li)});
+const li=el("li"),t=el("input");li.className="edit";t.placeholder="+ Nieuwe taak bij "+n+" (druk op Enter)";t.enterKeyHint="done";t.disabled=!ready;
+t.onchange=()=>{const v=t.value.trim();if(!v)return;const i={id:"u"+Date.now(),g,n:v.slice(0,200),at:0};S.items.push(i);put(i);t.blur();render()};
+li.append(t);out.push(li)});
 $("list").replaceChildren(...out)}
 function askName(){$("nameform").hidden=false;$("name").value=me;$("name").focus()}
 $("who").onclick=askName;
@@ -87,7 +98,7 @@ function put(i,del,who){send("hh_item",{p_id:i.id,p_grp:i.g,p_name:i.n.slice(0,2
 function apply(rows){const m=new Map(initial().items.map(i=>[i.id,{...i,at:0}]));rows.forEach(v=>{if(v.deleted)m.delete(v.id);else m.set(v.id,{id:v.id,g:v.grp,n:v.name,at:v.done_at,by:v.done_by})});S={items:[...m.values()]}}
 async function load(){if(!code||pending)return;try{const d=await rpc("hh_get",{});if(pending)return;
 try{localStorage.setItem("code",code)}catch(e){}$("codeform").hidden=true;say("");
-const t=JSON.stringify(d)+new Date().toDateString();if(t===last&&ready)return;last=t;ready=true;
+const t=JSON.stringify(d)+new Date().toDateString();if(t===last&&ready)return;if(tab=="edit"&&$("list").contains(document.activeElement))return;last=t;ready=true;
 apply(d.items);LOG=d.log.map(l=>({n:l.name,by:l.who,at:l.at,un:l.undone}));CHAT=d.chat.map(c=>({id:c.id,t:c.body,by:c.who,at:c.at}));render()}
 catch(e){if(String(e.message).includes("wrong_code")){ready=false;$("codeform").hidden=false;say("Vul de juiste gezinscode in.");render()}else say("Geen verbinding. Ik probeer het opnieuw.")}}
 $("add").onsubmit=e=>{e.preventDefault();const n=$("new").value.trim();if(!n||!ready)return;if(tab=="chat"){if(!me){askName();return}$("new").value="";send("hh_chat",{p_body:n.slice(0,500),p_who:me});return}const i={id:"u"+Date.now(),g:tab,n,at:0};S.items.push(i);$("new").value="";put(i);render()};
