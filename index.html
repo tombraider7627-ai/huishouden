@@ -23,7 +23,7 @@ button,input{font:inherit;color:inherit}
 <form id="nameform" hidden><input id="name" placeholder="Jouw voornaam" aria-label="Jouw voornaam" maxlength="30" style="flex:1;min-width:0;padding:10px;border-radius:12px;border:1px solid var(--ln);background:var(--card)"><button>OK</button></form>
 <style>nav{display:flex;gap:6px;overflow-x:auto;padding:12px 0}nav button{flex:none;border:1px solid var(--ln);background:var(--card);border-radius:20px;padding:7px 13px}nav button[aria-pressed=true]{background:var(--ac);border-color:var(--ac);color:var(--bg)}</style>
 <nav id="tabs"></nav>
-<style>progress{width:100%;height:8px;accent-color:var(--ac)}ul{list-style:none;padding:0;background:var(--card);border-radius:14px;margin:10px 0}li{display:flex;align-items:center;border-bottom:1px solid var(--ln)}li:last-child{border:0}label{flex:1;display:flex;gap:12px;padding:13px;align-items:center}input[type=checkbox]{width:24px;height:24px;flex:none;accent-color:var(--ac)}.done span{text-decoration:line-through;color:var(--mu)}small{display:block;color:var(--mu)}.del{border:0;background:none;color:var(--mu);padding:12px}</style>
+<style>progress{width:100%;height:8px;accent-color:var(--ac)}ul{list-style:none;padding:0;background:var(--card);border-radius:14px;margin:10px 0}li{display:flex;align-items:center;border-bottom:1px solid var(--ln)}li:last-child{border:0}label{flex:1;display:flex;gap:12px;padding:13px;align-items:center}input[type=checkbox]{width:24px;height:24px;flex:none;accent-color:var(--ac)}.done span{text-decoration:line-through;color:var(--mu)}small{display:block;color:var(--mu)}.busy{border:1px solid var(--ln);background:none;border-radius:10px;padding:5px 9px;font-size:14px}.del{border:0;background:none;color:var(--mu);padding:12px}</style>
 <progress id="bar" value="0" max="1"></progress>
 <ul id="list"></ul>
 <style>form{display:flex;gap:8px}[hidden]{display:none!important}#new{flex:1;min-width:0;padding:11px;border-radius:12px;border:1px solid var(--ln);background:var(--card)}form button{border:0;border-radius:12px;background:var(--ac);color:var(--bg);padding:0 16px}</style>
@@ -44,6 +44,7 @@ try{tab=localStorage.getItem("tab")||"d";me=localStorage.getItem("naam")||""}cat
 function period(g,ms){const d=new Date(ms),day=Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5);
 return g=="d"?day:g=="t"?Math.floor(day/2):g=="w"?Math.floor((day+3)/7):g=="m"?d.getFullYear()*12+d.getMonth():0}
 const done=i=>i.at>0&&period(i.g,i.at)===period(i.g,Date.now());
+const busy=i=>i.at<0&&period(i.g,-i.at)===period(i.g,Date.now());
 const when=ms=>new Date(ms).toLocaleString("nl-BE",{weekday:"short",day:"numeric",month:"numeric",hour:"2-digit",minute:"2-digit"});
 const el=(t,x)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;return e};
 function render(){
@@ -61,7 +62,10 @@ if(c.checked)s.append(el("small",(i.by?i.by+" · ":"")+when(i.at)));
 c.onchange=()=>{if(!me){c.checked=!c.checked;askName();return}i.at=c.checked?Date.now():0;i.by=c.checked?me:"";put(i,false,me);render()};
 x.type="button";x.className="del";x.disabled=!ready;x.setAttribute("aria-label","Verwijder "+i.n);
 x.onclick=()=>{if(x.textContent=="✕"){x.textContent="Wissen?";return}S.items=S.items.filter(k=>k!==i);put(i,true);render()};
-l.append(c,s);li.append(l,x);return li}))}
+const w=el("button",busy(i)?"Stop":"Bezig");w.type="button";w.className="busy";w.disabled=!ready;w.hidden=c.checked;
+if(busy(i))s.append(el("small","⏳ "+i.by+" is bezig"));
+w.onclick=()=>{if(!me){askName();return}const on=!busy(i);i.at=on?-Date.now():0;i.by=on?me:"";put(i);render()};
+l.append(c,s);li.append(l,w,x);return li}))}
 function askName(){$("nameform").hidden=false;$("name").value=me;$("name").focus()}
 $("who").onclick=askName;
 $("nameform").onsubmit=e=>{e.preventDefault();const n=$("name").value.trim();if(!n)return;me=n;try{localStorage.setItem("naam",n)}catch(x){}$("nameform").hidden=true;render()};
