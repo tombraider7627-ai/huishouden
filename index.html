@@ -21,9 +21,9 @@ button,input{font:inherit;color:inherit}
 <form id="codeform" hidden><input id="code" placeholder="Gezinscode" aria-label="Gezinscode" autocomplete="off" autocapitalize="characters" style="flex:1;min-width:0;padding:11px;border-radius:12px;border:1px solid var(--ln);background:var(--card)"><button>Open</button></form>
 <p><button type="button" id="who" style="border:1px solid var(--ln);background:var(--card);border-radius:12px;padding:7px 12px"></button></p>
 <form id="nameform" hidden><input id="name" placeholder="Jouw voornaam" aria-label="Jouw voornaam" maxlength="30" style="flex:1;min-width:0;padding:10px;border-radius:12px;border:1px solid var(--ln);background:var(--card)"><button>OK</button></form>
-<style>nav{display:flex;gap:6px;overflow-x:auto;padding:12px 0}nav button{flex:none;border:1px solid var(--ln);background:var(--card);border-radius:20px;padding:7px 13px}nav button[aria-pressed=true]{background:var(--ac);border-color:var(--ac);color:var(--bg)}</style>
+<style>nav{display:flex;gap:6px;flex-wrap:wrap;padding:12px 0}nav button{flex:none;border:1px solid var(--ln);background:var(--card);border-radius:20px;padding:7px 13px}nav button[aria-pressed=true]{background:var(--ac);border-color:var(--ac);color:var(--bg)}</style>
 <nav id="tabs"></nav>
-<style>progress{width:100%;height:8px;accent-color:var(--ac)}ul{list-style:none;padding:0;background:var(--card);border-radius:14px;margin:10px 0}li{display:flex;align-items:center;border-bottom:1px solid var(--ln)}li:last-child{border:0}label{flex:1;display:flex;gap:12px;padding:13px;align-items:center}input[type=checkbox]{width:24px;height:24px;flex:none;accent-color:var(--ac)}.done span{text-decoration:line-through;color:var(--mu)}small{display:block;color:var(--mu)}.busy{border:1px solid var(--ln);background:none;border-radius:10px;padding:5px 9px;font-size:14px}.del{border:0;background:none;color:var(--mu);padding:12px}</style>
+<style>progress{width:100%;height:8px;accent-color:var(--ac)}ul{list-style:none;padding:0;background:var(--card);border-radius:14px;margin:10px 0}li{display:flex;align-items:center;border-bottom:1px solid var(--ln)}li:last-child{border:0}label{flex:1;display:flex;gap:12px;padding:13px;align-items:center}input[type=checkbox]{width:24px;height:24px;flex:none;accent-color:var(--ac)}.done span{text-decoration:line-through;color:var(--mu)}small{display:block;color:var(--mu)}.busy{margin-right:6px;flex:none;border:1px solid var(--ln);background:none;border-radius:10px;padding:5px 9px;font-size:14px}li.open{background:rgba(214,48,49,.12);border-left:5px solid #d63031}li.open small{color:#d63031;font-weight:600}li.wip{border-left:5px solid #e08a00;background:rgba(224,138,0,.12)}li.wip small{color:inherit}li.head{padding:12px 13px 6px;font-weight:700}.del{border:0;background:none;color:var(--mu);padding:12px}</style>
 <progress id="bar" value="0" max="1"></progress>
 <ul id="list"></ul>
 <style>form{display:flex;gap:8px}[hidden]{display:none!important}#new{flex:1;min-width:0;padding:11px;border-radius:12px;border:1px solid var(--ln);background:var(--card)}form button{border:0;border-radius:12px;background:var(--ac);color:var(--bg);padding:0 16px}</style>
@@ -38,26 +38,30 @@ w:["Stof afdoen","Boodschappenlijst aanvullen (ten laatste donderdag)","Dweilen"
 m:["Ramen wassen","Oven grondig reinigen","Koelkast grondig schoonmaken","Diepvries controleren en opruimen","Keukenkastjes en fronten afwassen","Dampkap en filters reinigen","Plinten afwassen","Deuren en lichtschakelaars reinigen","Radiatoren afstoffen","Onder en achter meubels schoonmaken","Matrassen draaien of keren","Kasten opruimen","Afvoerputjes reinigen","Wasmachine en vaatwasser onderhouden"],
 x:["Catsan Active Fresh bestellen (alles is op)"]};
 const initial=()=>({items:Object.entries(BASE).flatMap(([g,a])=>a.map((n,i)=>({id:g+i,g,n,at:g=="x"?Date.now():0})))});
-let S=initial(),tab="d",LOG=[],CHAT=[],code="",ready=false,me="";
+let S=initial(),tab="o",LOG=[],CHAT=[],code="",ready=false,me="";
 const $=i=>document.getElementById(i),say=t=>$("status").textContent=t;
-try{tab=localStorage.getItem("tab")||"d";me=localStorage.getItem("naam")||""}catch(e){}
+try{tab=localStorage.getItem("tab2")||"o";me=localStorage.getItem("naam")||""}catch(e){}
 function period(g,ms){const d=new Date(ms),day=Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5);
 return g=="d"?day:g=="t"?Math.floor(day/2):g=="w"?Math.floor((day+3)/7):g=="m"?d.getFullYear()*12+d.getMonth():0}
 const done=i=>i.at>0&&period(i.g,i.at)===period(i.g,Date.now());
 const busy=i=>i.at<0&&period(i.g,-i.at)===period(i.g,Date.now());
+function left(g){const d=new Date(),day=Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5);
+if(g=="x")return"Nog te doen";const n=g=="d"?1:g=="t"?2-day%2:g=="w"?7-(day+3)%7:new Date(d.getFullYear(),d.getMonth()+1,0).getDate()-d.getDate()+1;
+return n<=1?"Vandaag nog te doen":"Nog "+n+" dagen"}
 const when=ms=>new Date(ms).toLocaleString("nl-BE",{weekday:"short",day:"numeric",month:"numeric",hour:"2-digit",minute:"2-digit"});
 const el=(t,x)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;return e};
 function render(){
 $("sub").textContent=new Date().toLocaleDateString("nl-BE",{weekday:"long",day:"numeric",month:"long"});
 $("who").textContent=me?"👤 "+me+" (wijzig)":"👤 Wie ben jij? Tik hier";
-$("tabs").replaceChildren(...TABS.concat([["chat","Berichten"],["log","Logboek"]]).map(([g,n])=>{const open=S.items.filter(i=>i.g==g&&!done(i)).length,b=el("button",g=="log"||g=="chat"?n:n+(open?" "+open:" ✓"));b.type="button";b.setAttribute("aria-pressed",g==tab);b.onclick=()=>{tab=g;try{localStorage.setItem("tab",g)}catch(e){}render()};return b}));
-const isLog=tab=="log",isChat=tab=="chat";$("add").hidden=isLog;$("bar").hidden=isLog||isChat;$("new").placeholder=isChat?"Schrijf een bericht":"Nieuwe taak";$("new").setAttribute("aria-label",$("new").placeholder);$("add").querySelector("button").textContent=isChat?"Verstuur":"Voeg toe";
+$("tabs").replaceChildren(...[["o","Te doen"]].concat(TABS,[["chat","Berichten"],["log","Logboek"]]).map(([g,n])=>{const open=S.items.filter(i=>(g=="o"||i.g==g)&&!done(i)).length,b=el("button",g=="log"||g=="chat"?n:n+(open?" "+open:" ✓"));b.type="button";b.setAttribute("aria-pressed",g==tab);b.onclick=()=>{tab=g;try{localStorage.setItem("tab2",g)}catch(e){}render()};return b}));
+const isLog=tab=="log",isChat=tab=="chat";$("add").hidden=isLog||tab=="o";$("bar").hidden=isLog||isChat||tab=="o";$("new").placeholder=isChat?"Schrijf een bericht":"Nieuwe taak";$("new").setAttribute("aria-label",$("new").placeholder);$("add").querySelector("button").textContent=isChat?"Verstuur":"Voeg toe";
 if(isChat){$("list").replaceChildren(...(CHAT.length?CHAT:[null]).map(m=>{const li=el("li"),l=el("label"),s=el("span",m?m.t:"Nog geen berichten.");l.append(s);li.append(l);if(m){s.append(el("small",m.by+" · "+when(m.at)));const x=el("button","✕");x.type="button";x.className="del";x.setAttribute("aria-label","Verwijder bericht");x.onclick=()=>{if(x.textContent=="✕"){x.textContent="Wissen?";return}send("hh_chat_del",{p_id:m.id})};li.append(x)}return li}));return}
 if(isLog){$("list").replaceChildren(...(LOG.length?LOG:[null]).map(r=>{const li=el("li"),l=el("label"),s=el("span",r?(r.un?"↩︎ ":"✅ ")+r.n:"Nog niets afgevinkt.");if(r)s.append(el("small",r.by+(r.un?" maakte het vinkje ongedaan":"")+" · "+when(r.at)));l.append(s);li.append(l);return li}));return}
 const its=S.items.filter(i=>i.g==tab);
 $("bar").max=its.length||1;$("bar").value=its.filter(done).length;
-$("list").replaceChildren(...its.map(i=>{const li=el("li"),l=el("label"),c=el("input"),s=el("span",i.n),x=el("button","✕");
-c.type="checkbox";c.checked=done(i);c.disabled=!ready;li.className=c.checked?"done":"";
+const row=i=>{const li=el("li"),l=el("label"),c=el("input"),s=el("span",i.n),x=el("button","✕");
+c.type="checkbox";c.checked=done(i);c.disabled=!ready;li.className=c.checked?"done":busy(i)?"wip":"open";
+if(!c.checked&&!busy(i))s.append(el("small",left(i.g)));
 if(c.checked)s.append(el("small",(i.by?i.by+" · ":"")+when(i.at)));
 c.onchange=()=>{if(!me){c.checked=!c.checked;askName();return}i.at=c.checked?Date.now():0;i.by=c.checked?me:"";put(i,false,me);render()};
 x.type="button";x.className="del";x.disabled=!ready;x.setAttribute("aria-label","Verwijder "+i.n);
@@ -65,7 +69,10 @@ x.onclick=()=>{if(x.textContent=="✕"){x.textContent="Wissen?";return}S.items=S
 const w=el("button",busy(i)?"Stop":"Bezig");w.type="button";w.className="busy";w.disabled=!ready;w.hidden=c.checked;
 if(busy(i))s.append(el("small","⏳ "+i.by+" is bezig"));
 w.onclick=()=>{if(!me){askName();return}const on=!busy(i);i.at=on?-Date.now():0;i.by=on?me:"";put(i);render()};
-l.append(c,s);li.append(l,w,x);return li}))}
+l.append(c,s);li.append(l,w);if(tab!="o")li.append(x);return li};
+if(tab!="o"){$("list").replaceChildren(...its.map(row));return}
+const out=[];TABS.forEach(([g,n])=>{const open=S.items.filter(i=>i.g==g&&!done(i));if(open.length)out.push(Object.assign(el("li",n),{className:"head"}),...open.map(row))});
+$("list").replaceChildren(...(out.length?out:[Object.assign(el("li","Alles is gedaan 🎉"),{className:"head"})]))}
 function askName(){$("nameform").hidden=false;$("name").value=me;$("name").focus()}
 $("who").onclick=askName;
 $("nameform").onsubmit=e=>{e.preventDefault();const n=$("name").value.trim();if(!n)return;me=n;try{localStorage.setItem("naam",n)}catch(x){}$("nameform").hidden=true;render()};
